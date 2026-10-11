@@ -104,7 +104,7 @@ const PORTFOLIO_OUTPUT_SCHEMA = {
 
 const portfolioRoute = {
   accepts: { scheme: "exact", price: `$${PRICE}`, network: NETWORK, payTo: PAY_TO, extra: { facilitator: "https://x402-agent-pay.com/facilitator" } },
-  description: "Live fleet health + copy-paste integration recipes for all 8 RAEN services (Python, JS, MCP).",
+  description: "Get RAE fleet health and copy-paste x402 integration recipes (Python, JS, MCP) as JSON. POST once; useful before integrating any fleet service. $0.01 per call, Base USDC x402.",
   mimeType: "application/json",
   requestSchema: PORTFOLIO_INPUT_SCHEMA,
   responseSchema: PORTFOLIO_OUTPUT_SCHEMA,

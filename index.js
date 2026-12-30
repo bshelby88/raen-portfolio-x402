@@ -103,7 +103,7 @@ const PORTFOLIO_OUTPUT_SCHEMA = {
 };
 
 const portfolioRoute = {
-  accepts: { scheme: "exact", price: `$${PRICE}`, network: NETWORK, payTo: PAY_TO, extra: { facilitator: "https://x402-agent-pay.com/facilitator" } },
+  accepts: { scheme: "exact", price: `$${PRICE}`, network: NETWORK, payTo: PAY_TO, extra: { facilitator: "https://raen-facilitator.fly.dev/facilitator" } },
   description: "Get RAE fleet health and copy-paste x402 integration recipes (Python, JS, MCP) as JSON. POST once; useful before integrating any fleet service. $0.01 per call, Base USDC x402.",
   mimeType: "application/json",
   requestSchema: PORTFOLIO_INPUT_SCHEMA,
@@ -121,7 +121,7 @@ const portfolioRoute = {
           ok: true, paid: true, price: PRICE, network: NETWORK, payTo: PAY_TO,
           timestamp: "2026-09-24T00:00:00.000Z",
           services: SERVICES.map((s) => ({ ...s, health: "ok" })),
-          integration_guide: { python: "…", curl: "curl -sN -X POST https://raen-portfolio-x402.fly.dev/api/portfolio -H \"Content-Type: application/json\" -d '{}' -H 'PAYMENT-SIGNATURE: …'", constants: { payTo: PAY_TO, asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", facilitator: "https://x402-agent-pay.com/facilitator", network: NETWORK } },
+          integration_guide: { python: "…", curl: "curl -sN -X POST https://raen-portfolio-x402.fly.dev/api/portfolio -H \"Content-Type: application/json\" -d '{}' -H 'PAYMENT-SIGNATURE: …'", constants: { payTo: PAY_TO, asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", facilitator: "https://raen-facilitator.fly.dev/facilitator", network: NETWORK } },
         },
         schema: PORTFOLIO_OUTPUT_SCHEMA,
       },
@@ -132,7 +132,7 @@ const portfolioRoute = {
 const routesConfig = { "POST /api/portfolio": portfolioRoute };
 
 // --- Facilitator ---
-const facilitatorClient = new HTTPFacilitatorClient({ url: "https://x402-agent-pay.com/facilitator" });
+const facilitatorClient = new HTTPFacilitatorClient({ url: process.env.X402_FACILITATOR_URL || "https://raen-facilitator.fly.dev/facilitator" });
 const x402Server = new x402ResourceServer(facilitatorClient);
 x402Server.register(NETWORK, new ExactEvmScheme());
 
@@ -292,7 +292,7 @@ function integrationGuide() {
   return {
     python: `from x402_httpx import X402Client\nwith X402Client(private_key=os.environ["BUYER_PRIVATE_KEY"], network="eip155:8453") as c:\n    r = c.post("https://raen-portfolio-x402.fly.dev/api/portfolio", json={})\n    print(r.json())`,
     curl: `curl -sN -X POST https://raen-portfolio-x402.fly.dev/api/portfolio -H "Content-Type: application/json" -d '{}'`,
-    constants: { payTo: PAY_TO, asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", facilitator: "https://x402-agent-pay.com/facilitator", network: NETWORK },
+    constants: { payTo: PAY_TO, asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", facilitator: "https://raen-facilitator.fly.dev/facilitator", network: NETWORK },
   };
 }
 
@@ -322,7 +322,7 @@ app.get("/", (_req, res) => {
 });
 
 app.get("/pricing.md", (_req, res) => {
-  res.type("text/markdown").send(`# RAEN Portfolio — Pricing\n\n- Price: **${PRICE} USDC per request**\n- Network: Base mainnet (${NETWORK})\n- Paid endpoint: POST /api/portfolio\n- PayTo: ${PAY_TO}\n- Facilitator: https://x402-agent-pay.com/facilitator\n\nReturns live health + integration recipes for all 8 RAEN services.\n`);
+  res.type("text/markdown").send(`# RAEN Portfolio — Pricing\n\n- Price: **${PRICE} USDC per request**\n- Network: Base mainnet (${NETWORK})\n- Paid endpoint: POST /api/portfolio\n- PayTo: ${PAY_TO}\n- Facilitator: https://raen-facilitator.fly.dev/facilitator\n\nReturns live health + integration recipes for all 8 RAEN services.\n`);
 });
 
 app.get("/llms.txt", (_req, res) => {

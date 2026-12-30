@@ -5,7 +5,7 @@ const { x402ResourceServer, HTTPFacilitatorClient } = require("@x402/core/server
 const { ExactEvmScheme } = require("@x402/evm/exact/server");
 const { declareDiscoveryExtension } = require("@x402/extensions/bazaar");
 
-const PAY_TO = process.env.X402_PAY_TO || "0x7861db4efc14a1ed5dd8c96c528a3796560f1393";
+const PAY_TO = process.env.X402_PAY_TO || "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f";
 if (!/^0x[a-fA-F0-9]{40}$/.test(PAY_TO)) {
   console.error("FATAL: X402_PAY_TO invalid");
   process.exit(1);

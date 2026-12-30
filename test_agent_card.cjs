@@ -7,7 +7,7 @@
 // no money: x402Server.initialize() runs async against the facilitator but the
 // tested routes do not touch it.
 // Run: node test_agent_card.cjs
-process.env.X402_PAY_TO = process.env.X402_PAY_TO || "0x7861db4efc14a1ed5dd8c96c528a3796560f1393";
+process.env.X402_PAY_TO = process.env.X402_PAY_TO || "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f";
 const { app, SERVICES, PAY_TO, PRICE } = require("./index.js");
 
 let failures = 0;
@@ -38,7 +38,7 @@ async function main() {
     check("every skill has id/name/description/tags", (card.skills || []).every((s) => s.id && s.name && s.description && Array.isArray(s.tags) && s.tags.length >= 1));
     check("skill examples list[str] (AgentSkill schema)", (card.skills || []).every((s) => s.examples === undefined || (Array.isArray(s.examples) && s.examples.every((x) => typeof x === "string"))));
     const ext = ((card.capabilities || {}).extensions) || [];
-    check("x402 extension names mainnet + canonical treasury", ext.some((e) => /eip155:8453/.test(e.description || "") && e.description.includes(PAY_TO) && PAY_TO === "0x7861db4efc14a1ed5dd8c96c528a3796560f1393"));
+    check("x402 extension names mainnet + canonical treasury", ext.some((e) => /eip155:8453/.test(e.description || "") && e.description.includes(PAY_TO) && PAY_TO === "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f"));
     check("card mirrors live constants (8 services, 0.01 price)", card.description.includes(String(SERVICES.length)) && card.skills[0].description.includes(PRICE));
 
     const rpc = async (payload) => {

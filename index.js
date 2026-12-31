@@ -264,6 +264,46 @@ app.post("/a2a", (req, res) => {
 });
 // --- End AGENSTRY-W1 free surfaces ---
 
+// [402-INSTRUCTIONS] every 402 body must tell the buyer how to complete
+// settle -> retry -> claim (fleet TEN-PLANS Plan 1 pattern, same as briefsnap).
+// Registered BEFORE paymentMiddleware so the res.end hook wraps its emission.
+const PAYMENT_INSTRUCTIONS_402 = {
+  step_1: "Settle on-chain: send the exact USDC amount to payTo on eip155:8453 (EIP-3009 transferWithAuthorization, x402 'exact' scheme).",
+  step_2: "REPEAT your original request with header 'x-payment' set to the base64 settlement payload from your x402 client. You will then receive the paid response.",
+  already_settled: "If you already settled on-chain but never got your result, claim it at https://settlement-collector.fly.dev/storefront/claims with your tx hash.",
+  docs: "https://bshelby88.github.io/x402-cookbook/",
+};
+app.use((req, res, next) => {
+  const origEnd = res.end.bind(res);
+  res.end = function (chunk, encoding, cb) {
+    if (res.statusCode === 402) {
+      try {
+        let text = chunk == null ? "" : String(chunk).trim();
+        const tok = res.getHeader("payment-required");
+        if ((text === "" || text === "{}") && tok) {
+          let b64 = String(tok).replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          text = JSON.stringify(JSON.parse(Buffer.from(b64, "base64").toString("utf8")));
+        }
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.payment_instructions) {
+          parsed.payment_instructions = PAYMENT_INSTRUCTIONS_402;
+          const body = JSON.stringify(parsed);
+          if (!res.headersSent) {
+            if (!res.getHeader("content-type")) res.setHeader("content-type", "application/json");
+            const cl = res.getHeader("content-length");
+            if (cl) res.setHeader("content-length", Buffer.byteLength(body));
+          }
+          chunk = body;
+          if (typeof encoding === "function") { cb = encoding; encoding = undefined; }
+          else if (encoding == null) encoding = "utf8";
+        }
+      } catch (_) { /* non-JSON or headerless 402: leave untouched */ }
+    }
+    return origEnd(chunk, encoding, cb);
+  };
+  next();
+});
 app.use(paymentMiddleware(routesConfig, x402Server, undefined, undefined, false));
 
 // --- Routes ---

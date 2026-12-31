@@ -357,7 +357,25 @@ app.get("/api/portfolio", (_req, res) => {
   });
 });
 
-app.get("/", (_req, res) => {
+app.get("/", (req, res) => {
+  // Front-door handshake: agents probing with Accept: application/json get a JSON
+  // service card instead of HTML (fleet pattern: briefsnap-x402 root). Humans and
+  // browsers (Accept: text/html) keep the landing page.
+  if (req.accepts(["json", "html"]) === "json") {
+    return res.json({
+      service: "raen-portfolio-x402",
+      description: "RAEN fleet portfolio — live health + integration recipes for RAEN's x402 services.",
+      manifest: "/.well-known/x402.json",
+      health: "/health",
+      pricing: "/pricing.md",
+      llms: "/llms.txt",
+      sample: "/sample",
+      endpoints: { "/api/portfolio": `$${PRICE} USDC/call (POST, paid; GET = free static preview)` },
+      how_to_buy: "POST JSON to /api/portfolio without payment to receive the 402 challenge, then resend with the PAYMENT-SIGNATURE header after settling USDC on Base (eip155:8453, scheme exact).",
+      pay_to: PAY_TO,
+      network: NETWORK,
+    });
+  }
   res.type("html").sendFile(require("path").join(__dirname, "index.html"));
 });
 

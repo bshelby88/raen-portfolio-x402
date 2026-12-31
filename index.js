@@ -130,6 +130,23 @@ const portfolioRoute = {
 };
 
 const routesConfig = { "POST /api/portfolio": portfolioRoute };
+// [GET-TWIN] x402 discovery crawlers (Coinbase Bazaar, 402index) probe paid URLs with
+// GET/HEAD before paying. Expand each "POST /path" route into GET and HEAD gates carrying
+// the same payment requirements so unpaid probes get the same 402 challenge (fleet pattern:
+// briefsnap-x402/method-gates.cjs) instead of a free 200 or a 404.
+function withReadMethodGates(routes) {
+  const out = { ...routes };
+  for (const [key, config] of Object.entries(routes)) {
+    const m = /^POST (\/.+)$/.exec(key);
+    if (!m) continue;
+    for (const verb of ["GET", "HEAD"]) {
+      const k = `${verb} ${m[1]}`;
+      if (!(k in out)) out[k] = config;
+    }
+  }
+  return out;
+}
+const paymentRoutes = withReadMethodGates(routesConfig);
 
 // --- Facilitator ---
 const facilitatorClient = new HTTPFacilitatorClient({ url: process.env.X402_FACILITATOR_URL || "https://raen-facilitator.fly.dev/facilitator" });
@@ -304,7 +321,7 @@ app.use((req, res, next) => {
   };
   next();
 });
-app.use(paymentMiddleware(routesConfig, x402Server, undefined, undefined, false));
+app.use(paymentMiddleware(paymentRoutes, x402Server, undefined, undefined, false));
 
 // --- Routes ---
 app.get("/health", (_req, res) => {
@@ -336,26 +353,20 @@ function integrationGuide() {
   };
 }
 
-// EXEC-52 fulfillment fix: the paid route is POST /api/portfolio, but HEAD
-// only registered a GET handler — a buyer who paid would have been 404'd
-// after settlement. POST now answers with LIVE health probes (the paid
-// delta); GET remains the free static preview it always was.
-app.post("/api/portfolio", async (_req, res) => {
+// EXEC-52 fulfillment fix: the paid route is POST /api/portfolio. GET/HEAD are the
+// same paid route (GET-twin gates above), so all three verbs share this one live
+// handler — an unpaid GET gets the 402 challenge, a paid GET gets live health.
+// The free shape demo lives at /sample.
+async function portfolioHandler(_req, res) {
   const services = await Promise.all(SERVICES.map(async (s) => ({ ...s, health: await probeHealth(s.url) })));
   res.json({
     ok: true, paid: true, price: PRICE, network: NETWORK, payTo: PAY_TO, timestamp: new Date().toISOString(),
     services,
     integration_guide: integrationGuide(),
   });
-});
-
-app.get("/api/portfolio", (_req, res) => {
-  res.json({
-    ok: true, paid: true, price: PRICE, network: NETWORK, payTo: PAY_TO, timestamp: new Date().toISOString(),
-    services: SERVICES.map(s => ({ ...s, health: "ok" })),
-    integration_guide: integrationGuide(),
-  });
-});
+}
+app.post("/api/portfolio", portfolioHandler);
+app.get("/api/portfolio", portfolioHandler);
 
 app.get("/", (req, res) => {
   // Front-door handshake: agents probing with Accept: application/json get a JSON
@@ -370,7 +381,7 @@ app.get("/", (req, res) => {
       pricing: "/pricing.md",
       llms: "/llms.txt",
       sample: "/sample",
-      endpoints: { "/api/portfolio": `$${PRICE} USDC/call (POST, paid; GET = free static preview)` },
+      endpoints: { "/api/portfolio": `$${PRICE} USDC/call (POST paid; GET/HEAD return the same 402 challenge; /sample is the free shape demo)` },
       how_to_buy: "POST JSON to /api/portfolio without payment to receive the 402 challenge, then resend with the PAYMENT-SIGNATURE header after settling USDC on Base (eip155:8453, scheme exact).",
       pay_to: PAY_TO,
       network: NETWORK,
